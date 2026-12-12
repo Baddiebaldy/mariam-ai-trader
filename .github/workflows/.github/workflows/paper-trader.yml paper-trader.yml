@@ -1,1 +1,30 @@
+name: Mariam Paper Trader
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 15 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: mariam-paper-trader
+  cancel-in-progress: false
+jobs:
+  paper:
+    if: github.event_name == 'workflow_dispatch' || vars.PAPER_AUTOMATION_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Offline tests
+        run: python3 trader.py --self-test
+      - name: Check paper connection or run scheduled paper cycle
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            python3 trader.py --check
+          else
+            python3 trader.py --once
+          fi
 
