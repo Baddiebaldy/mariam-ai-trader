@@ -1,0 +1,40 @@
+name: Alpaca Connection Test
+on: workflow_dispatch
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test credentials safely
+        env:
+          KEY: ${{ secrets.APCA_API_KEY_ID }}
+          SECRET: ${{ secrets.APCA_API_SECRET_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import urllib.request
+          import urllib.error
+
+          key = os.environ.get("KEY", "")
+          secret = os.environ.get("SECRET", "")
+          print("Key received:", bool(key))
+          print("Secret received:", bool(secret))
+          print("Paper key:", key.startswith("PK"))
+          print("Extra spaces:", key != key.strip() or secret != secret.strip())
+
+          if not key.strip() or not secret.strip():
+              raise SystemExit("Missing credentials")
+
+          req = urllib.request.Request(
+              "https://paper-api.alpaca.markets/v2/account",
+              headers={
+                  "APCA-API-KEY-ID": key.strip(),
+                  "APCA-API-SECRET-KEY": secret.strip()
+              }
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=15):
+                  print("Connection successful")
+          except urllib.error.HTTPError as e:
+              raise SystemExit(f"Alpaca returned HTTP {e.code}")
+          PY
